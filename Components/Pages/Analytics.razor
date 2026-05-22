@@ -1,0 +1,82 @@
+@page "/analytics"
+@inject RecipeService RecipeService
+@inject SessionService SessionService
+@inject NavigationManager NavManager
+
+<PageTitle>Analytiques - NutriRecettes</PageTitle>
+
+<a href="/" style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;background:white;border:2px solid #e2e8f0;border-radius:10px;color:#64748b;font-weight:600;font-size:0.88rem;text-decoration:none;margin-bottom:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);">← Retour</a>
+
+<h1 style="font-size:1.7rem;font-weight:800;color:#1e293b;margin:0 0 0.4rem;">📊 Analytiques</h1>
+<p style="color:#64748b;margin-bottom:2rem;font-size:0.9rem;">Statistiques de vos recettes</p>
+
+@if (isLoading) { <p style="color:#64748b;">Chargement...</p> }
+else
+{
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1.2rem;margin-bottom:2rem;">
+        <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);border-radius:16px;padding:1.5rem;color:white;box-shadow:0 6px 20px rgba(79,70,229,0.25);">
+            <div style="font-size:1.8rem;margin-bottom:0.5rem;">📖</div>
+            <div style="font-size:2.2rem;font-weight:800;line-height:1;">@totalRecipes</div>
+            <div style="font-size:0.85rem;opacity:0.85;margin-top:4px;">Total recettes</div>
+        </div>
+        <div style="background:linear-gradient(135deg,#059669,#10b981);border-radius:16px;padding:1.5rem;color:white;box-shadow:0 6px 20px rgba(5,150,105,0.25);">
+            <div style="font-size:1.8rem;margin-bottom:0.5rem;">🏷️</div>
+            <div style="font-size:2.2rem;font-weight:800;line-height:1;">@recipesByCategory.Count</div>
+            <div style="font-size:0.85rem;opacity:0.85;margin-top:4px;">Catégories actives</div>
+        </div>
+        <div style="background:linear-gradient(135deg,#ea580c,#f59e0b);border-radius:16px;padding:1.5rem;color:white;box-shadow:0 6px 20px rgba(234,88,12,0.25);">
+            <div style="font-size:1.8rem;margin-bottom:0.5rem;">🌍</div>
+            <div style="font-size:2.2rem;font-weight:800;line-height:1;">@recipesByCuisine.Count</div>
+            <div style="font-size:0.85rem;opacity:0.85;margin-top:4px;">Cuisines actives</div>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+        <div style="background:white;border-radius:16px;padding:1.8rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
+            <h3 style="font-size:1rem;font-weight:700;color:#1e293b;margin:0 0 1.2rem;">Par catégorie</h3>
+            @foreach (var item in recipesByCategory)
+            {
+                var pct = totalRecipes > 0 ? (item.Value * 100.0 / totalRecipes) : 0;
+                <div style="margin-bottom:1rem;">
+                    <div style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:600;margin-bottom:0.4rem;color:#374151;">
+                        <span>@item.Key</span><span style="color:#94a3b8;">@item.Value — @pct.ToString("0")%</span>
+                    </div>
+                    <div style="height:10px;background:#f1f5f9;border-radius:99px;overflow:hidden;">
+                        <div style="height:100%;width:@(pct.ToString("0"))%;background:linear-gradient(90deg,#4f46e5,#7c3aed);border-radius:99px;"></div>
+                    </div>
+                </div>
+            }
+        </div>
+        <div style="background:white;border-radius:16px;padding:1.8rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
+            <h3 style="font-size:1rem;font-weight:700;color:#1e293b;margin:0 0 1.2rem;">Par type de cuisine</h3>
+            @foreach (var item in recipesByCuisine)
+            {
+                var pct = totalRecipes > 0 ? (item.Value * 100.0 / totalRecipes) : 0;
+                <div style="margin-bottom:1rem;">
+                    <div style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:600;margin-bottom:0.4rem;color:#374151;">
+                        <span>@item.Key</span><span style="color:#94a3b8;">@item.Value — @pct.ToString("0")%</span>
+                    </div>
+                    <div style="height:10px;background:#f1f5f9;border-radius:99px;overflow:hidden;">
+                        <div style="height:100%;width:@(pct.ToString("0"))%;background:linear-gradient(90deg,#ea580c,#f59e0b);border-radius:99px;"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private Dictionary<string, int> recipesByCategory = new();
+    private Dictionary<string, int> recipesByCuisine = new();
+    private int totalRecipes;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!SessionService.IsLoggedIn) { NavManager.NavigateTo("/login"); return; }
+        recipesByCategory = await RecipeService.GetRecipesCountByCategoryAsync();
+        recipesByCuisine  = await RecipeService.GetRecipesCountByCuisineTypeAsync();
+        totalRecipes      = await RecipeService.GetTotalRecipesCountAsync();
+        isLoading = false;
+    }
+}

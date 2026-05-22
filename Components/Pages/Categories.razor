@@ -1,0 +1,114 @@
+@page "/categories"
+@inject CategoryService CategoryService
+@inject SessionService SessionService
+@inject NavigationManager NavManager
+
+<PageTitle>Catégories - NutriRecettes</PageTitle>
+
+<a href="/" style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;background:white;border:2px solid #e2e8f0;border-radius:10px;color:#64748b;font-weight:600;font-size:0.88rem;text-decoration:none;margin-bottom:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);">← Retour</a>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+    <div>
+        <h1 style="font-size:1.7rem;font-weight:800;color:#1e293b;margin:0;">🏷️ Catégories</h1>
+        <p style="color:#64748b;margin-top:0.3rem;font-size:0.9rem;">Gérez les catégories de repas</p>
+    </div>
+    <button @onclick="ToggleForm" style="padding:0.7rem 1.4rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border-radius:12px;font-weight:700;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,0.3);">
+        @(showForm ? "✕ Fermer" : "+ Ajouter")
+    </button>
+</div>
+
+@if (showForm)
+{
+    <div style="background:white;border-radius:16px;padding:1.5rem 2rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);margin-bottom:1.5rem;border-left:4px solid #16a34a;">
+        <h3 style="font-size:1rem;font-weight:700;color:#1e293b;margin:0 0 1rem;">@(isEditMode ? "✏️ Modifier" : "➕ Nouvelle catégorie")</h3>
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <div style="padding:0.75rem 1rem;border-radius:10px;margin-bottom:1rem;font-weight:600;font-size:0.88rem;background:@(isSuccess?"#f0fdf4":"#fef2f2");color:@(isSuccess?"#15803d":"#dc2626");border:1px solid @(isSuccess?"#bbf7d0":"#fecaca");">@message</div>
+        }
+        <div style="display:flex;gap:0.8rem;align-items:center;flex-wrap:wrap;">
+            <input type="text" @bind="current.Name" @bind:event="oninput" placeholder="Nom de la catégorie"
+                style="flex:1;min-width:200px;padding:0.75rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.95rem;outline:none;font-family:inherit;background:#fafafa;" />
+            @if (isEditMode)
+            {
+                <button @onclick="Update" style="padding:0.75rem 1.4rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border:none;border-radius:12px;font-weight:700;cursor:pointer;">Enregistrer</button>
+                <button @onclick="CancelEdit" style="padding:0.75rem 1.2rem;background:#f1f5f9;color:#475569;border:none;border-radius:12px;font-weight:600;cursor:pointer;">Annuler</button>
+            }
+            else
+            {
+                <button @onclick="Add" style="padding:0.75rem 1.4rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border:none;border-radius:12px;font-weight:700;cursor:pointer;">Ajouter</button>
+            }
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(message) && !showForm)
+{
+    <div style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:0.85rem 1.2rem;border-radius:12px;margin-bottom:1.5rem;font-weight:600;">✅ @message</div>
+}
+
+@if (list == null) { <p style="color:#64748b;">Chargement...</p> }
+else if (!list.Any()) { <div style="background:white;border-radius:16px;padding:3rem;text-align:center;color:#64748b;box-shadow:0 2px 12px rgba(0,0,0,0.06);"><div style="font-size:2.5rem;margin-bottom:0.8rem;">🏷️</div><p>Aucune catégorie.</p></div> }
+else
+{
+    <div style="background:white;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.06);overflow:hidden;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead style="background:#f8fafc;">
+                <tr>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;border-bottom:2px solid #e2e8f0;">#</th>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;border-bottom:2px solid #e2e8f0;">Nom</th>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;border-bottom:2px solid #e2e8f0;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var (item, i) in list.Select((c, i) => (c, i + 1)))
+                {
+                    <tr style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:1rem 1.2rem;color:#cbd5e1;font-weight:600;">@i</td>
+                        <td style="padding:1rem 1.2rem;color:#1e293b;font-weight:600;">@item.Name</td>
+                        <td style="padding:1rem 1.2rem;white-space:nowrap;">
+                            <button @onclick="() => Edit(item)" style="padding:0.4rem 0.8rem;background:#fef9c3;color:#92400e;border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:0.82rem;margin-right:0.4rem;">✏️ Modifier</button>
+                            <button @onclick="() => Delete(item.Id)" style="padding:0.4rem 0.8rem;background:#fee2e2;color:#dc2626;border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:0.82rem;">🗑️ Supprimer</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<Category>? list;
+    private Category current = new();
+    private string message = "";
+    private bool isSuccess = false;
+    private bool isEditMode = false;
+    private bool showForm = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!SessionService.IsLoggedIn) { NavManager.NavigateTo("/login"); return; }
+        await Load();
+    }
+
+    private async Task Load() => list = await CategoryService.GetAllCategoriesAsync();
+    private void ToggleForm() { showForm = !showForm; if (!showForm) CancelEdit(); }
+
+    private async Task Add()
+    {
+        if (string.IsNullOrWhiteSpace(current.Name)) { message = "Nom obligatoire."; isSuccess = false; return; }
+        await CategoryService.AddCategoryAsync(new Category { Name = current.Name });
+        message = "Catégorie ajoutée !"; isSuccess = true; current = new(); showForm = false; await Load();
+    }
+
+    private void Edit(Category c) { current = new Category { Id = c.Id, Name = c.Name }; isEditMode = true; showForm = true; message = ""; }
+
+    private async Task Update()
+    {
+        if (string.IsNullOrWhiteSpace(current.Name)) { message = "Nom obligatoire."; isSuccess = false; return; }
+        await CategoryService.UpdateCategoryAsync(current);
+        message = "Modifiée !"; isSuccess = true; CancelEdit(); showForm = false; await Load();
+    }
+
+    private async Task Delete(int id) { await CategoryService.DeleteCategoryAsync(id); message = "Supprimée."; isSuccess = true; await Load(); }
+    private void CancelEdit() { current = new(); isEditMode = false; message = ""; }
+}

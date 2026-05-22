@@ -1,0 +1,107 @@
+@page "/recipes/add"
+@page "/recipes/edit/{Id:int}"
+@inject RecipeService RecipeService
+@inject CategoryService CategoryService
+@inject CuisineTypeService CuisineTypeService
+@inject SessionService SessionService
+@inject NavigationManager NavManager
+
+<PageTitle>@(Id == null ? "Nouvelle recette" : "Modifier la recette")</PageTitle>
+
+<a href="/recipes" style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;background:white;border:2px solid #e2e8f0;border-radius:10px;color:#64748b;font-weight:600;font-size:0.88rem;text-decoration:none;margin-bottom:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);">← Retour aux recettes</a>
+
+<div style="max-width:700px;">
+    <div style="background:white;border-radius:20px;box-shadow:0 4px 24px rgba(0,0,0,0.08);overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:1.2rem;padding:1.8rem 2rem;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border-bottom:1px solid #e2e8f0;">
+            <span style="font-size:2.5rem;">📖</span>
+            <div>
+                <h1 style="font-size:1.4rem;font-weight:800;color:#1e293b;margin:0;">@(Id == null ? "Nouvelle recette" : "Modifier la recette")</h1>
+                <p style="color:#64748b;font-size:0.9rem;margin-top:0.2rem;">@(Id == null ? "Créez une nouvelle recette" : "Modifiez les informations")</p>
+            </div>
+        </div>
+        <div style="padding:2rem;">
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div style="padding:0.85rem 1.2rem;border-radius:12px;margin-bottom:1.5rem;font-weight:600;background:@(isSuccess?"#f0fdf4":"#fef2f2");color:@(isSuccess?"#15803d":"#dc2626");border:1px solid @(isSuccess?"#bbf7d0":"#fecaca");">@message</div>
+            }
+
+            <div style="margin-bottom:1.4rem;">
+                <label style="display:block;font-weight:600;color:#374151;margin-bottom:0.5rem;font-size:0.88rem;">Nom de la recette *</label>
+                <input type="text" @bind="recipe.Name" @bind:event="oninput" placeholder="Ex: Couscous tunisien..."
+                    style="width:100%;padding:0.8rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.95rem;outline:none;font-family:inherit;background:#fafafa;box-sizing:border-box;" />
+            </div>
+
+            <div style="margin-bottom:1.4rem;">
+                <label style="display:block;font-weight:600;color:#374151;margin-bottom:0.5rem;font-size:0.88rem;">Description</label>
+                <textarea @bind="recipe.Description" rows="3" placeholder="Décrivez votre recette..."
+                    style="width:100%;padding:0.8rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.95rem;outline:none;font-family:inherit;background:#fafafa;box-sizing:border-box;resize:vertical;"></textarea>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1.4rem;">
+                <div>
+                    <label style="display:block;font-weight:600;color:#374151;margin-bottom:0.5rem;font-size:0.88rem;">Personnes *</label>
+                    <input type="number" @bind="recipe.Servings" min="1" placeholder="4"
+                        style="width:100%;padding:0.8rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.95rem;outline:none;font-family:inherit;background:#fafafa;box-sizing:border-box;" />
+                </div>
+                <div>
+                    <label style="display:block;font-weight:600;color:#374151;margin-bottom:0.5rem;font-size:0.88rem;">Catégorie *</label>
+                    <select @bind="recipe.CategoryId"
+                        style="width:100%;padding:0.8rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.95rem;outline:none;font-family:inherit;background:#fafafa;box-sizing:border-box;">
+                        <option value="0">-- Choisir --</option>
+                        @foreach (var c in categories) { <option value="@c.Id">@c.Name</option> }
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-weight:600;color:#374151;margin-bottom:0.5rem;font-size:0.88rem;">Type cuisine *</label>
+                    <select @bind="recipe.CuisineTypeId"
+                        style="width:100%;padding:0.8rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.95rem;outline:none;font-family:inherit;background:#fafafa;box-sizing:border-box;">
+                        <option value="0">-- Choisir --</option>
+                        @foreach (var ct in cuisineTypes) { <option value="@ct.Id">@ct.Name</option> }
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:1rem;justify-content:flex-end;padding-top:1rem;border-top:1px solid #f1f5f9;">
+                <a href="/recipes" style="padding:0.75rem 1.5rem;background:#f1f5f9;color:#475569;border-radius:12px;font-weight:600;text-decoration:none;">Annuler</a>
+                <button @onclick="Save" style="padding:0.75rem 1.8rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border:none;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,0.3);">
+                    @(Id == null ? "✅ Créer la recette" : "✅ Enregistrer")
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    private Recipe recipe = new();
+    private List<Category> categories = new();
+    private List<CuisineType> cuisineTypes = new();
+    private string message = "";
+    private bool isSuccess = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!SessionService.IsLoggedIn) { NavManager.NavigateTo("/login"); return; }
+        categories = await CategoryService.GetAllCategoriesAsync();
+        cuisineTypes = await CuisineTypeService.GetAllCuisineTypesAsync();
+        if (Id != null)
+        {
+            var ex = (await RecipeService.GetAllRecipesAsync()).FirstOrDefault(r => r.Id == Id);
+            if (ex != null)
+                recipe = new Recipe { Id = ex.Id, Name = ex.Name, Description = ex.Description, Servings = ex.Servings, CategoryId = ex.CategoryId, CuisineTypeId = ex.CuisineTypeId };
+        }
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(recipe.Name)) { message = "Le nom est obligatoire."; isSuccess = false; return; }
+        if (recipe.Servings <= 0) { message = "Nombre de personnes invalide."; isSuccess = false; return; }
+        if (recipe.CategoryId == 0) { message = "Sélectionnez une catégorie."; isSuccess = false; return; }
+        if (recipe.CuisineTypeId == 0) { message = "Sélectionnez un type de cuisine."; isSuccess = false; return; }
+        if (Id == null) await RecipeService.AddRecipeAsync(recipe);
+        else await RecipeService.UpdateRecipeAsync(recipe);
+        isSuccess = true; message = "Enregistré !";
+        await Task.Delay(800);
+        NavManager.NavigateTo("/recipes");
+    }
+}

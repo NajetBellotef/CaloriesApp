@@ -1,0 +1,75 @@
+@page "/recipes"
+@inject RecipeService RecipeService
+@inject SessionService SessionService
+@inject NavigationManager NavManager
+
+<PageTitle>Recettes - NutriRecettes</PageTitle>
+
+<a href="/" style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;background:white;border:2px solid #e2e8f0;border-radius:10px;color:#64748b;font-weight:600;font-size:0.88rem;text-decoration:none;margin-bottom:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);">← Retour</a>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+    <div>
+        <h1 style="font-size:1.7rem;font-weight:800;color:#1e293b;margin:0;">📖 Recettes</h1>
+        <p style="color:#64748b;margin-top:0.3rem;font-size:0.9rem;">Votre carnet de recettes</p>
+    </div>
+    <a href="/recipes/add" style="padding:0.7rem 1.4rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border-radius:12px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(22,163,74,0.3);">+ Nouvelle recette</a>
+</div>
+
+@if (!string.IsNullOrEmpty(successMsg))
+{
+    <div style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:0.85rem 1.2rem;border-radius:12px;margin-bottom:1.5rem;font-weight:600;">✅ @successMsg</div>
+}
+
+@if (recipes == null) { <p style="color:#64748b;">Chargement...</p> }
+else if (!recipes.Any())
+{
+    <div style="background:white;border-radius:16px;padding:3rem;text-align:center;color:#64748b;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
+        <div style="font-size:3rem;margin-bottom:1rem;">📖</div>
+        <p style="margin-bottom:1.5rem;">Aucune recette trouvée.</p>
+        <a href="/recipes/add" style="padding:0.7rem 1.4rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border-radius:12px;font-weight:700;text-decoration:none;">+ Créer une recette</a>
+    </div>
+}
+else
+{
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1.5rem;">
+        @foreach (var r in recipes)
+        {
+            <div style="background:white;border-radius:18px;box-shadow:0 2px 12px rgba(0,0,0,0.06);overflow:hidden;display:flex;flex-direction:column;">
+                <div style="padding:1.2rem;background:linear-gradient(135deg,#f0fdf4,#dcfce7);display:flex;justify-content:space-between;align-items:flex-start;">
+                    <span style="font-size:2rem;">🍳</span>
+                    <div style="display:flex;flex-direction:column;gap:0.4rem;align-items:flex-end;">
+                        <span style="background:#dbeafe;color:#1d4ed8;padding:0.25rem 0.65rem;border-radius:20px;font-size:0.75rem;font-weight:700;">@r.Category?.Name</span>
+                        <span style="background:#fef3c7;color:#92400e;padding:0.25rem 0.65rem;border-radius:20px;font-size:0.75rem;font-weight:700;">@r.CuisineType?.Name</span>
+                    </div>
+                </div>
+                <div style="padding:1.2rem;flex:1;">
+                    <h3 style="font-size:1.05rem;font-weight:800;color:#1e293b;margin:0 0 0.4rem;">@r.Name</h3>
+                    @if (!string.IsNullOrEmpty(r.Description))
+                    {
+                        <p style="color:#64748b;font-size:0.85rem;line-height:1.5;margin:0 0 0.6rem;">@r.Description</p>
+                    }
+                    <span style="font-size:0.83rem;color:#94a3b8;font-weight:600;">👥 @r.Servings personnes</span>
+                </div>
+                <div style="padding:1rem 1.2rem;border-top:1px solid #f1f5f9;display:flex;gap:0.5rem;align-items:center;">
+                    <a href="/recipedetails/@r.Id" style="padding:0.4rem 0.8rem;background:#dbeafe;color:#1d4ed8;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.82rem;">📊 Détails</a>
+                    <a href="/recipes/edit/@r.Id"  style="padding:0.4rem 0.8rem;background:#fef9c3;color:#92400e;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.82rem;">✏️ Modifier</a>
+                    <button @onclick="() => Delete(r.Id)" style="padding:0.4rem 0.7rem;background:#fee2e2;color:#dc2626;border:none;border-radius:8px;cursor:pointer;font-size:0.9rem;margin-left:auto;">🗑️</button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Recipe>? recipes;
+    private string successMsg = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!SessionService.IsLoggedIn) { NavManager.NavigateTo("/login"); return; }
+        await Load();
+    }
+
+    private async Task Load() => recipes = await RecipeService.GetAllRecipesAsync();
+    private async Task Delete(int id) { await RecipeService.DeleteRecipeAsync(id); successMsg = "Recette supprimée."; await Load(); }
+}

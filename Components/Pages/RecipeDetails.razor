@@ -1,0 +1,102 @@
+@page "/recipedetails/{RecipeId:int}"
+@inject RecipeService RecipeService
+@inject RecipeIngredientService RecipeIngredientService
+@inject SessionService SessionService
+@inject NavigationManager NavManager
+
+<PageTitle>Détails de la recette - NutriRecettes</PageTitle>
+
+<a href="/recipes" style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;background:white;border:2px solid #e2e8f0;border-radius:10px;color:#64748b;font-weight:600;font-size:0.88rem;text-decoration:none;margin-bottom:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);">← Retour aux recettes</a>
+
+@if (recipe == null) { <p style="color:#64748b;">Chargement...</p> }
+else
+{
+    <div style="background:white;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,0.07);overflow:hidden;margin-bottom:1.5rem;">
+        <div style="padding:2rem;background:linear-gradient(135deg,#f0fdf4,#dcfce7);">
+            <div style="display:flex;align-items:flex-start;gap:1.2rem;flex-wrap:wrap;margin-bottom:1rem;">
+                <span style="font-size:3rem;">🍳</span>
+                <div>
+                    <h1 style="font-size:1.7rem;font-weight:800;color:#1e293b;margin:0 0 0.5rem;">@recipe.Name</h1>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                        <span style="background:#dbeafe;color:#1d4ed8;padding:0.3rem 0.8rem;border-radius:20px;font-size:0.78rem;font-weight:700;">@recipe.Category?.Name</span>
+                        <span style="background:#fef3c7;color:#92400e;padding:0.3rem 0.8rem;border-radius:20px;font-size:0.78rem;font-weight:700;">@recipe.CuisineType?.Name</span>
+                    </div>
+                </div>
+            </div>
+            @if (!string.IsNullOrEmpty(recipe.Description))
+            {
+                <p style="color:#64748b;line-height:1.6;margin-bottom:1.5rem;">@recipe.Description</p>
+            }
+            <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+                <a href="/recipes/edit/@recipe.Id" style="padding:0.65rem 1.2rem;background:#fef9c3;color:#92400e;border-radius:10px;font-weight:700;font-size:0.88rem;text-decoration:none;">✏️ Modifier</a>
+                <a href="/recipeingredients" style="padding:0.65rem 1.2rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border-radius:10px;font-weight:700;font-size:0.88rem;text-decoration:none;">+ Ajouter des ingrédients</a>
+            </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;padding:1.5rem 2rem;">
+            <div style="background:#f8fafc;border-radius:14px;padding:1.2rem;border-left:4px solid #e2e8f0;">
+                <div style="font-size:0.8rem;color:#64748b;font-weight:600;margin-bottom:0.5rem;">👥 Personnes</div>
+                <div style="font-size:1.5rem;font-weight:800;color:#1e293b;">@recipe.Servings</div>
+            </div>
+            <div style="background:#f0fdf4;border-radius:14px;padding:1.2rem;border-left:4px solid #16a34a;">
+                <div style="font-size:0.8rem;color:#64748b;font-weight:600;margin-bottom:0.5rem;">🔥 Calories totales</div>
+                <div style="font-size:1.5rem;font-weight:800;color:#1e293b;">@totalCalories.ToString("0") kcal</div>
+            </div>
+            <div style="background:#eff6ff;border-radius:14px;padding:1.2rem;border-left:4px solid #2563eb;">
+                <div style="font-size:0.8rem;color:#64748b;font-weight:600;margin-bottom:0.5rem;">🍽️ Par personne</div>
+                <div style="font-size:1.5rem;font-weight:800;color:#1e293b;">@caloriesPerPerson.ToString("0") kcal</div>
+            </div>
+        </div>
+    </div>
+
+    <div style="background:white;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,0.07);padding:2rem;">
+        <h2 style="font-size:1.1rem;font-weight:700;color:#1e293b;margin:0 0 1.2rem;">🥕 Ingrédients (@recipeIngredients.Count)</h2>
+        @if (!recipeIngredients.Any())
+        {
+            <div style="text-align:center;padding:2rem;color:#64748b;">
+                <p style="margin-bottom:1rem;">Aucun ingrédient associé.</p>
+                <a href="/recipeingredients" style="padding:0.65rem 1.2rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border-radius:10px;font-weight:700;text-decoration:none;">+ Ajouter</a>
+            </div>
+        }
+        else
+        {
+            <table style="width:100%;border-collapse:collapse;">
+                <thead style="background:#f8fafc;">
+                    <tr>
+                        <th style="padding:0.85rem 1rem;text-align:left;font-weight:700;color:#475569;font-size:0.78rem;border-bottom:2px solid #e2e8f0;text-transform:uppercase;">Ingrédient</th>
+                        <th style="padding:0.85rem 1rem;text-align:left;font-weight:700;color:#475569;font-size:0.78rem;border-bottom:2px solid #e2e8f0;text-transform:uppercase;">Quantité</th>
+                        <th style="padding:0.85rem 1rem;text-align:left;font-weight:700;color:#475569;font-size:0.78rem;border-bottom:2px solid #e2e8f0;text-transform:uppercase;">Cal/unité</th>
+                        <th style="padding:0.85rem 1rem;text-align:left;font-weight:700;color:#475569;font-size:0.78rem;border-bottom:2px solid #e2e8f0;text-transform:uppercase;">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in recipeIngredients)
+                    {
+                        var cal = item.Quantity * (item.Ingredient?.CaloriesPerUnit ?? 0);
+                        <tr style="border-bottom:1px solid #f1f5f9;">
+                            <td style="padding:0.85rem 1rem;color:#1e293b;font-weight:600;">@item.Ingredient?.Name</td>
+                            <td style="padding:0.85rem 1rem;color:#94a3b8;">@item.Quantity @item.Ingredient?.Unit?.Symbol</td>
+                            <td style="padding:0.85rem 1rem;color:#94a3b8;">@item.Ingredient?.CaloriesPerUnit</td>
+                            <td style="padding:0.85rem 1rem;"><span style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:0.25rem 0.65rem;border-radius:20px;font-weight:700;font-size:0.8rem;">@cal.ToString("0") kcal</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public int RecipeId { get; set; }
+    private Recipe? recipe;
+    private List<RecipeIngredient> recipeIngredients = new();
+    private double totalCalories, caloriesPerPerson;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!SessionService.IsLoggedIn) { NavManager.NavigateTo("/login"); return; }
+        recipe = (await RecipeService.GetAllRecipesAsync()).FirstOrDefault(r => r.Id == RecipeId);
+        recipeIngredients = await RecipeIngredientService.GetRecipeIngredientsByRecipeIdAsync(RecipeId);
+        totalCalories = await RecipeService.GetTotalCaloriesAsync(RecipeId);
+        caloriesPerPerson = await RecipeService.GetCaloriesPerPersonAsync(RecipeId);
+    }
+}

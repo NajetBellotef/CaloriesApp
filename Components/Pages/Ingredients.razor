@@ -1,0 +1,86 @@
+@page "/ingredients"
+@inject IngredientService IngredientService
+@inject SessionService SessionService
+@inject NavigationManager NavManager
+
+<PageTitle>Ingrédients - NutriRecettes</PageTitle>
+
+<!-- Bouton Retour -->
+<a href="/" style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;background:white;border:2px solid #e2e8f0;border-radius:10px;color:#64748b;font-weight:600;font-size:0.88rem;text-decoration:none;margin-bottom:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);">← Retour</a>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+    <div>
+        <h1 style="font-size:1.7rem;font-weight:800;color:#1e293b;margin:0;">🥕 Ingrédients</h1>
+        <p style="color:#64748b;margin-top:0.3rem;font-size:0.9rem;">Base de données des ingrédients et leurs calories</p>
+    </div>
+    <a href="/ingredients/add" style="padding:0.7rem 1.4rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border-radius:12px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(22,163,74,0.3);">+ Ajouter</a>
+</div>
+
+@if (!string.IsNullOrEmpty(successMsg))
+{
+    <div style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:0.85rem 1.2rem;border-radius:12px;margin-bottom:1.5rem;font-weight:600;">✅ @successMsg</div>
+}
+
+@if (ingredients == null)
+{
+    <p style="color:#64748b;">Chargement...</p>
+}
+else if (!ingredients.Any())
+{
+    <div style="background:white;border-radius:16px;padding:3rem;text-align:center;color:#64748b;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
+        <div style="font-size:3rem;margin-bottom:1rem;">🥕</div>
+        <p style="margin-bottom:1.5rem;">Aucun ingrédient trouvé.</p>
+        <a href="/ingredients/add" style="padding:0.7rem 1.4rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border-radius:12px;font-weight:700;text-decoration:none;">+ Ajouter</a>
+    </div>
+}
+else
+{
+    <div style="background:white;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.06);overflow:hidden;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead style="background:#f8fafc;">
+                <tr>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;border-bottom:2px solid #e2e8f0;">#</th>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;border-bottom:2px solid #e2e8f0;">Nom</th>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;border-bottom:2px solid #e2e8f0;">Calories/unité</th>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;border-bottom:2px solid #e2e8f0;">Unité</th>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;border-bottom:2px solid #e2e8f0;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var (item, i) in ingredients.Select((x, i) => (x, i + 1)))
+                {
+                    <tr style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:1rem 1.2rem;color:#cbd5e1;font-weight:600;">@i</td>
+                        <td style="padding:1rem 1.2rem;color:#1e293b;font-weight:600;">@item.Name</td>
+                        <td style="padding:1rem 1.2rem;"><span style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:0.25rem 0.75rem;border-radius:20px;font-weight:700;font-size:0.82rem;">@item.CaloriesPerUnit kcal</span></td>
+                        <td style="padding:1rem 1.2rem;color:#94a3b8;">@item.Unit?.Name (@item.Unit?.Symbol)</td>
+                        <td style="padding:1rem 1.2rem;white-space:nowrap;">
+                            <a href="/ingredients/edit/@item.Id" style="padding:0.4rem 0.8rem;background:#fef9c3;color:#92400e;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.82rem;margin-right:0.4rem;">✏️ Modifier</a>
+                            <button @onclick="() => Delete(item.Id)" style="padding:0.4rem 0.8rem;background:#fee2e2;color:#dc2626;border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:0.82rem;">🗑️ Supprimer</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<Ingredient>? ingredients;
+    private string successMsg = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!SessionService.IsLoggedIn) { NavManager.NavigateTo("/login"); return; }
+        await Load();
+    }
+
+    private async Task Load() => ingredients = await IngredientService.GetAllIngredientsAsync();
+
+    private async Task Delete(int id)
+    {
+        await IngredientService.DeleteIngredientAsync(id);
+        successMsg = "Ingrédient supprimé.";
+        await Load();
+    }
+}

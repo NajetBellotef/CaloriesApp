@@ -1,0 +1,93 @@
+@page "/ingredients/add"
+@page "/ingredients/edit/{Id:int}"
+@inject IngredientService IngredientService
+@inject SessionService SessionService
+@inject NavigationManager NavManager
+
+<PageTitle>@(Id == null ? "Ajouter" : "Modifier") un ingrédient</PageTitle>
+
+<a href="/ingredients" style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;background:white;border:2px solid #e2e8f0;border-radius:10px;color:#64748b;font-weight:600;font-size:0.88rem;text-decoration:none;margin-bottom:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);">← Retour aux ingrédients</a>
+
+<div style="max-width:600px;">
+    <div style="background:white;border-radius:20px;box-shadow:0 4px 24px rgba(0,0,0,0.08);overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:1.2rem;padding:1.8rem 2rem;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border-bottom:1px solid #e2e8f0;">
+            <span style="font-size:2.5rem;">🥕</span>
+            <div>
+                <h1 style="font-size:1.4rem;font-weight:800;color:#1e293b;margin:0;">@(Id == null ? "Nouvel ingrédient" : "Modifier l'ingrédient")</h1>
+                <p style="color:#64748b;font-size:0.9rem;margin-top:0.2rem;">@(Id == null ? "Ajoutez un ingrédient à votre base" : "Modifiez les informations")</p>
+            </div>
+        </div>
+
+        <div style="padding:2rem;">
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div style="padding:0.85rem 1.2rem;border-radius:12px;margin-bottom:1.5rem;font-weight:600;background:@(isSuccess?"#f0fdf4":"#fef2f2");color:@(isSuccess?"#15803d":"#dc2626");border:1px solid @(isSuccess?"#bbf7d0":"#fecaca");">@message</div>
+            }
+
+            <div style="margin-bottom:1.4rem;">
+                <label style="display:block;font-weight:600;color:#374151;margin-bottom:0.5rem;font-size:0.88rem;">Nom de l'ingrédient *</label>
+                <input type="text" @bind="ingredient.Name" @bind:event="oninput" placeholder="Ex: Tomate, Farine..."
+                    style="width:100%;padding:0.8rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.95rem;outline:none;font-family:inherit;background:#fafafa;box-sizing:border-box;" />
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.4rem;">
+                <div>
+                    <label style="display:block;font-weight:600;color:#374151;margin-bottom:0.5rem;font-size:0.88rem;">Calories par unité *</label>
+                    <input type="number" @bind="ingredient.CaloriesPerUnit" step="0.1" min="0" placeholder="Ex: 25"
+                        style="width:100%;padding:0.8rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.95rem;outline:none;font-family:inherit;background:#fafafa;box-sizing:border-box;" />
+                </div>
+                <div>
+                    <label style="display:block;font-weight:600;color:#374151;margin-bottom:0.5rem;font-size:0.88rem;">Unité de mesure *</label>
+                    <select @bind="ingredient.UnitId"
+                        style="width:100%;padding:0.8rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.95rem;outline:none;font-family:inherit;background:#fafafa;box-sizing:border-box;">
+                        <option value="0">-- Choisir --</option>
+                        @foreach (var u in units)
+                        {
+                            <option value="@u.Id">@u.Name (@u.Symbol)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:1rem;justify-content:flex-end;padding-top:1rem;border-top:1px solid #f1f5f9;">
+                <a href="/ingredients" style="padding:0.75rem 1.5rem;background:#f1f5f9;color:#475569;border-radius:12px;font-weight:600;text-decoration:none;">Annuler</a>
+                <button @onclick="Save" style="padding:0.75rem 1.8rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border:none;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,0.3);">
+                    @(Id == null ? "✅ Ajouter" : "✅ Enregistrer")
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    private Ingredient ingredient = new();
+    private List<Unit> units = new();
+    private string message = "";
+    private bool isSuccess = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!SessionService.IsLoggedIn) { NavManager.NavigateTo("/login"); return; }
+        units = await IngredientService.GetAllUnitsAsync();
+        if (Id != null)
+        {
+            var all = await IngredientService.GetAllIngredientsAsync();
+            var ex = all.FirstOrDefault(i => i.Id == Id);
+            if (ex != null)
+                ingredient = new Ingredient { Id = ex.Id, Name = ex.Name, CaloriesPerUnit = ex.CaloriesPerUnit, UnitId = ex.UnitId };
+        }
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(ingredient.Name)) { message = "Le nom est obligatoire."; isSuccess = false; return; }
+        if (ingredient.UnitId == 0) { message = "Veuillez sélectionner une unité."; isSuccess = false; return; }
+        if (Id == null) await IngredientService.AddIngredientAsync(ingredient);
+        else await IngredientService.UpdateIngredientAsync(ingredient);
+        message = Id == null ? "Ingrédient ajouté !" : "Ingrédient modifié !";
+        isSuccess = true;
+        await Task.Delay(900);
+        NavManager.NavigateTo("/ingredients");
+    }
+}

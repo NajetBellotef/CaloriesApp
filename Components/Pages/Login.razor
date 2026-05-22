@@ -1,0 +1,362 @@
+@page "/login"
+@page "/register"
+@inject AuthService AuthService
+@inject SessionService SessionService
+@inject NavigationManager NavManager
+
+<PageTitle>@(isRegisterMode ? "Inscription" : "Connexion") - NutriRecettes</PageTitle>
+
+<div class="auth-page">
+
+    <div class="auth-left">
+        <div class="auth-branding">
+            <div class="brand-logo">🍽️</div>
+            <h1 class="brand-title">NutriRecettes</h1>
+            <p class="brand-subtitle">
+                Gérez vos recettes, calculez les calories et analysez votre alimentation.
+            </p>
+            <div class="brand-features">
+                <div class="feature-item"> Gestion des ingrédients et calories</div>
+                <div class="feature-item">Création et organisation des recettes</div>
+                <div class="feature-item">Calcul automatique des calories</div>
+                <div class="feature-item">Tableau de bord analytique</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-right">
+        <div class="auth-card">
+
+            <div class="auth-tabs">
+                <button class="@LoginTabClass" @onclick="ShowLogin">
+                    Connexion
+                </button>
+                <button class="@RegisterTabClass" @onclick="ShowRegister">
+                    Inscription
+                </button>
+            </div>
+
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="@MsgClass">
+                    @message
+                </div>
+            }
+
+            @if (!isRegisterMode)
+            {
+                <h2 class="form-title">Bon retour 👋</h2>
+                <p class="form-subtitle">Connectez-vous à votre compte</p>
+
+                <div class="form-group">
+                    <label class="form-label">Adresse email</label>
+                    <input type="email"
+                           class="form-input"
+                           placeholder="votre@email.com"
+                           @bind="loginEmail"
+                           @bind:event="oninput" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Mot de passe</label>
+                    <input type="password"
+                           class="form-input"
+                           placeholder="••••••••"
+                           @bind="loginPassword"
+                           @bind:event="oninput"
+                           @onkeypress="OnLoginKeyPress" />
+                </div>
+
+                <button class="btn-auth" @onclick="DoLogin" disabled="@isLoading">
+                    @(isLoading ? "Chargement..." : "Se connecter")
+                </button>
+
+                <p class="auth-switch">
+                    Pas encore de compte ?
+                    <button class="link-btn" @onclick="ShowRegister">Créer un compte</button>
+                </p>
+            }
+            else
+            {
+                <h2 class="form-title">Créer un compte 🎉</h2>
+                <p class="form-subtitle">Rejoignez NutriRecettes gratuitement</p>
+
+                <div class="form-group">
+                    <label class="form-label">Nom complet</label>
+                    <input type="text"
+                           class="form-input"
+                           placeholder="Votre nom"
+                           @bind="registerName"
+                           @bind:event="oninput" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Adresse email</label>
+                    <input type="email"
+                           class="form-input"
+                           placeholder="votre@email.com"
+                           @bind="registerEmail"
+                           @bind:event="oninput" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Mot de passe</label>
+                    <input type="password"
+                           class="form-input"
+                           placeholder="Au moins 4 caractères"
+                           @bind="registerPassword"
+                           @bind:event="oninput" />
+                </div>
+
+                <button class="btn-auth" @onclick="DoRegister" disabled="@isLoading">
+                    @(isLoading ? "Chargement..." : "Créer mon compte")
+                </button>
+
+                <p class="auth-switch">
+                    Déjà un compte ?
+                    <button class="link-btn" @onclick="ShowLogin">Se connecter</button>
+                </p>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .auth-page {
+        display: flex;
+        min-height: 100vh;
+    }
+
+    .auth-left {
+        flex: 1;
+        background: linear-gradient(135deg, #16a34a 0%, #15803d 50%, #166534 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem;
+        color: white;
+    }
+
+    .auth-branding { max-width: 420px; }
+    .brand-logo { font-size: 4rem; margin-bottom: 1rem; }
+    .brand-title { font-size: 2.5rem; font-weight: 800; margin-bottom: 1rem; }
+    .brand-subtitle { font-size: 1.05rem; opacity: 0.85; margin-bottom: 2rem; line-height: 1.7; }
+    .feature-item { padding: 0.4rem 0; font-size: 0.95rem; opacity: 0.9; }
+
+    .auth-right {
+        width: 480px;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+
+    .auth-card { width: 100%; max-width: 400px; }
+
+    .auth-tabs {
+        display: flex;
+        background: #f1f5f9;
+        border-radius: 12px;
+        padding: 4px;
+        margin-bottom: 2rem;
+    }
+
+    .auth-tab {
+        flex: 1;
+        padding: 0.65rem;
+        border: none;
+        background: transparent;
+        border-radius: 10px;
+        font-weight: 600;
+        color: #64748b;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 0.95rem;
+    }
+
+    .auth-tab.active {
+        background: white;
+        color: #16a34a;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .form-title { font-size: 1.7rem; font-weight: 800; color: #111827; margin-bottom: 0.3rem; }
+    .form-subtitle { color: #6b7280; margin-bottom: 1.5rem; font-size: 0.95rem; }
+    .form-group { margin-bottom: 1.2rem; }
+
+    .form-label {
+        display: block;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 0.4rem;
+        font-size: 0.9rem;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 2px solid #e5e7eb;
+        border-radius: 10px;
+        font-size: 1rem;
+        outline: none;
+        box-sizing: border-box;
+        transition: border-color 0.2s;
+        font-family: inherit;
+    }
+
+    .form-input:focus { border-color: #16a34a; }
+
+    .btn-auth {
+        width: 100%;
+        padding: 0.85rem;
+        background: linear-gradient(135deg, #16a34a, #15803d);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 0.5rem;
+        transition: opacity 0.2s;
+        font-family: inherit;
+    }
+
+    .btn-auth:hover { opacity: 0.9; }
+    .btn-auth:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .auth-switch {
+        text-align: center;
+        margin-top: 1.2rem;
+        color: #6b7280;
+        font-size: 0.9rem;
+    }
+
+    .link-btn {
+        background: none;
+        border: none;
+        color: #16a34a;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 0;
+        font-size: 0.9rem;
+    }
+
+    .auth-message {
+        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        margin-bottom: 1rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .msg-success { background: #dcfce7; color: #15803d; }
+    .msg-error { background: #fee2e2; color: #dc2626; }
+
+    @@media (max-width: 768px) {
+        .auth-left { display: none; }
+        .auth-right { width: 100%; }
+    }
+</style>
+
+@code {
+    // Propriétés pour les classes CSS (Blazor n'accepte pas les apostrophes dans @())
+    private string LoginTabClass    => isRegisterMode ? "auth-tab" : "auth-tab active";
+    private string RegisterTabClass => isRegisterMode ? "auth-tab active" : "auth-tab";
+    private string MsgClass         => isSuccess ? "auth-message msg-success" : "auth-message msg-error";
+
+    private bool isRegisterMode = false;
+    private string loginEmail = "";
+    private string loginPassword = "";
+    private string registerName = "";
+    private string registerEmail = "";
+    private string registerPassword = "";
+    private string message = "";
+    private bool isSuccess = false;
+    private bool isLoading = false;
+
+    protected override void OnInitialized()
+    {
+        isRegisterMode = NavManager.Uri.Contains("register");
+    }
+
+    private void ShowLogin()  { isRegisterMode = false; message = ""; }
+    private void ShowRegister() { isRegisterMode = true;  message = ""; }
+
+    private async Task DoLogin()
+    {
+        message = "";
+
+        if (string.IsNullOrWhiteSpace(loginEmail) || string.IsNullOrWhiteSpace(loginPassword))
+        {
+            message = "Veuillez remplir tous les champs.";
+            isSuccess = false;
+            return;
+        }
+
+        isLoading = true;
+        StateHasChanged(); // Mettre à jour le bouton immédiatement
+
+        var user = await AuthService.LoginAsync(loginEmail, loginPassword);
+
+        if (user != null)
+        {
+            // Connecter l'utilisateur dans la session
+            SessionService.SetUser(user);
+            // Naviguer vers le tableau de bord
+            NavManager.NavigateTo("/");
+        }
+        else
+        {
+            message = "Email ou mot de passe incorrect.";
+            isSuccess = false;
+            isLoading = false;
+        }
+    }
+
+    private async Task DoRegister()
+    {
+        message = "";
+
+        if (string.IsNullOrWhiteSpace(registerName) ||
+            string.IsNullOrWhiteSpace(registerEmail) ||
+            string.IsNullOrWhiteSpace(registerPassword))
+        {
+            message = "Veuillez remplir tous les champs.";
+            isSuccess = false;
+            return;
+        }
+
+        if (registerPassword.Length < 4)
+        {
+            message = "Le mot de passe doit avoir au moins 4 caractères.";
+            isSuccess = false;
+            return;
+        }
+
+        isLoading = true;
+        StateHasChanged();
+
+        bool ok = await AuthService.RegisterAsync(registerName, registerEmail, registerPassword);
+
+        if (ok)
+        {
+            message = "✅ Compte créé ! Connectez-vous maintenant.";
+            isSuccess = true;
+            isRegisterMode = false;
+            registerName = registerEmail = registerPassword = "";
+        }
+        else
+        {
+            message = "Cet email est déjà utilisé.";
+            isSuccess = false;
+        }
+
+        isLoading = false;
+    }
+
+    private async Task OnLoginKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await DoLogin();
+    }
+}

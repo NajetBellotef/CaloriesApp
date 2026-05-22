@@ -1,0 +1,144 @@
+@page "/recipeingredients"
+@inject RecipeIngredientService RecipeIngredientService
+@inject RecipeService RecipeService
+@inject IngredientService IngredientService
+@inject SessionService SessionService
+@inject NavigationManager NavManager
+
+<PageTitle>Ingrédients des recettes - NutriRecettes</PageTitle>
+
+<a href="/recipes" style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;background:white;border:2px solid #e2e8f0;border-radius:10px;color:#64748b;font-weight:600;font-size:0.88rem;text-decoration:none;margin-bottom:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);">← Retour aux recettes</a>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+    <div>
+        <h1 style="font-size:1.7rem;font-weight:800;color:#1e293b;margin:0;">🔗 Ingrédients des recettes</h1>
+        <p style="color:#64748b;margin-top:0.3rem;font-size:0.9rem;">Associez des ingrédients à vos recettes</p>
+    </div>
+    <button @onclick="ToggleForm" style="padding:0.7rem 1.4rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border-radius:12px;font-weight:700;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,0.3);">
+        @(showForm ? "✕ Fermer" : "+ Ajouter")
+    </button>
+</div>
+
+@if (showForm)
+{
+    <div style="background:white;border-radius:16px;padding:1.5rem 2rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);margin-bottom:1.5rem;border-left:4px solid #16a34a;">
+        <h3 style="font-size:1rem;font-weight:700;color:#1e293b;margin:0 0 1rem;">@(isEditMode ? "✏️ Modifier" : "➕ Nouvelle association")</h3>
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <div style="padding:0.75rem 1rem;border-radius:10px;margin-bottom:1rem;font-weight:600;background:@(isSuccess?"#f0fdf4":"#fef2f2");color:@(isSuccess?"#15803d":"#dc2626");border:1px solid @(isSuccess?"#bbf7d0":"#fecaca");">@message</div>
+        }
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1rem;">
+            <div>
+                <label style="display:block;font-weight:600;color:#374151;margin-bottom:0.4rem;font-size:0.85rem;">Recette</label>
+                <select @bind="current.RecipeId" style="width:100%;padding:0.7rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.9rem;outline:none;font-family:inherit;background:#fafafa;box-sizing:border-box;">
+                    <option value="0">-- Choisir --</option>
+                    @foreach (var r in recipes) { <option value="@r.Id">@r.Name</option> }
+                </select>
+            </div>
+            <div>
+                <label style="display:block;font-weight:600;color:#374151;margin-bottom:0.4rem;font-size:0.85rem;">Ingrédient</label>
+                <select @bind="current.IngredientId" style="width:100%;padding:0.7rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.9rem;outline:none;font-family:inherit;background:#fafafa;box-sizing:border-box;">
+                    <option value="0">-- Choisir --</option>
+                    @foreach (var i in ingredients) { <option value="@i.Id">@i.Name (@i.Unit?.Symbol)</option> }
+                </select>
+            </div>
+            <div>
+                <label style="display:block;font-weight:600;color:#374151;margin-bottom:0.4rem;font-size:0.85rem;">Quantité</label>
+                <input type="number" @bind="current.Quantity" min="0.1" step="0.1" placeholder="100"
+                    style="width:100%;padding:0.7rem 1rem;border:2px solid #e2e8f0;border-radius:12px;font-size:0.9rem;outline:none;font-family:inherit;background:#fafafa;box-sizing:border-box;" />
+            </div>
+        </div>
+        <div style="display:flex;gap:0.8rem;">
+            @if (isEditMode)
+            {
+                <button @onclick="Update" style="padding:0.7rem 1.4rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border:none;border-radius:12px;font-weight:700;cursor:pointer;">Enregistrer</button>
+                <button @onclick="CancelEdit" style="padding:0.7rem 1.2rem;background:#f1f5f9;color:#475569;border:none;border-radius:12px;font-weight:600;cursor:pointer;">Annuler</button>
+            }
+            else
+            {
+                <button @onclick="Add" style="padding:0.7rem 1.4rem;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border:none;border-radius:12px;font-weight:700;cursor:pointer;">Ajouter</button>
+            }
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(message) && !showForm)
+{
+    <div style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:0.85rem 1.2rem;border-radius:12px;margin-bottom:1.5rem;font-weight:600;">✅ @message</div>
+}
+
+@if (list == null) { <p style="color:#64748b;">Chargement...</p> }
+else if (!list.Any()) { <div style="background:white;border-radius:16px;padding:3rem;text-align:center;color:#64748b;box-shadow:0 2px 12px rgba(0,0,0,0.06);"><div style="font-size:2.5rem;margin-bottom:0.8rem;">🔗</div><p>Aucune association.</p></div> }
+else
+{
+    <div style="background:white;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.06);overflow:hidden;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead style="background:#f8fafc;">
+                <tr>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;border-bottom:2px solid #e2e8f0;">Recette</th>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;border-bottom:2px solid #e2e8f0;">Ingrédient</th>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;border-bottom:2px solid #e2e8f0;">Quantité</th>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;border-bottom:2px solid #e2e8f0;">Calories</th>
+                    <th style="padding:1rem 1.2rem;text-align:left;font-weight:700;color:#475569;font-size:0.8rem;text-transform:uppercase;border-bottom:2px solid #e2e8f0;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in list)
+                {
+                    var cal = item.Quantity * (item.Ingredient?.CaloriesPerUnit ?? 0);
+                    <tr style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:1rem 1.2rem;color:#1e293b;font-weight:600;">@item.Recipe?.Name</td>
+                        <td style="padding:1rem 1.2rem;color:#334155;">@item.Ingredient?.Name</td>
+                        <td style="padding:1rem 1.2rem;color:#94a3b8;">@item.Quantity @item.Ingredient?.Unit?.Symbol</td>
+                        <td style="padding:1rem 1.2rem;"><span style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:0.25rem 0.7rem;border-radius:20px;font-weight:700;font-size:0.82rem;">@cal.ToString("0.0") kcal</span></td>
+                        <td style="padding:1rem 1.2rem;white-space:nowrap;">
+                            <button @onclick="() => Edit(item)" style="padding:0.4rem 0.7rem;background:#fef9c3;color:#92400e;border:none;border-radius:8px;cursor:pointer;margin-right:0.3rem;">✏️</button>
+                            <button @onclick="() => Delete(item.Id)" style="padding:0.4rem 0.7rem;background:#fee2e2;color:#dc2626;border:none;border-radius:8px;cursor:pointer;">🗑️</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<RecipeIngredient>? list;
+    private List<Recipe> recipes = new();
+    private List<Ingredient> ingredients = new();
+    private RecipeIngredient current = new();
+    private string message = "";
+    private bool isSuccess = false;
+    private bool isEditMode = false;
+    private bool showForm = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!SessionService.IsLoggedIn) { NavManager.NavigateTo("/login"); return; }
+        recipes = await RecipeService.GetAllRecipesAsync();
+        ingredients = await IngredientService.GetAllIngredientsAsync();
+        await Load();
+    }
+
+    private async Task Load() => list = await RecipeIngredientService.GetAllRecipeIngredientsAsync();
+    private void ToggleForm() { showForm = !showForm; if (!showForm) CancelEdit(); }
+
+    private async Task Add()
+    {
+        if (current.RecipeId == 0 || current.IngredientId == 0 || current.Quantity <= 0) { message = "Remplissez tous les champs."; isSuccess = false; return; }
+        await RecipeIngredientService.AddRecipeIngredientAsync(new RecipeIngredient { RecipeId = current.RecipeId, IngredientId = current.IngredientId, Quantity = current.Quantity });
+        message = "Ajouté !"; isSuccess = true; current = new(); showForm = false; await Load();
+    }
+
+    private void Edit(RecipeIngredient item) { current = new RecipeIngredient { Id = item.Id, RecipeId = item.RecipeId, IngredientId = item.IngredientId, Quantity = item.Quantity }; isEditMode = true; showForm = true; message = ""; }
+
+    private async Task Update()
+    {
+        if (current.RecipeId == 0 || current.IngredientId == 0 || current.Quantity <= 0) { message = "Remplissez tous les champs."; isSuccess = false; return; }
+        await RecipeIngredientService.UpdateRecipeIngredientAsync(current);
+        message = "Modifié !"; isSuccess = true; CancelEdit(); showForm = false; await Load();
+    }
+
+    private async Task Delete(int id) { await RecipeIngredientService.DeleteRecipeIngredientAsync(id); message = "Supprimé."; isSuccess = true; await Load(); }
+    private void CancelEdit() { current = new(); isEditMode = false; message = ""; }
+}
